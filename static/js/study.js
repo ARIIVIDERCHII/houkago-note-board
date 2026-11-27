@@ -17,14 +17,12 @@
     requestAnimationFrame(step);
   }
 
-  // Board counters roll up on load
   document.querySelectorAll("[data-count-to]").forEach((el, i) => {
     const target = Number(el.dataset.countTo) || 0;
     el.textContent = "00";
     setTimeout(() => countTo(el, target), 150 + i * 90);
   });
 
-  // Exam countdown sticky note
   const sticky = document.getElementById("examSticky");
   if (sticky) {
     const EXAM_KEY = "houkago_exam_v1";
@@ -43,7 +41,6 @@
         const saved = JSON.parse(localStorage.getItem(EXAM_KEY) || "null");
         if (saved && saved.date) return saved;
       } catch {
-        // fall through to default
       }
       const d = new Date();
       d.setDate(d.getDate() + 12);
@@ -91,7 +88,6 @@
       try {
         localStorage.setItem(EXAM_KEY, JSON.stringify({ name, date: dateInput.value }));
       } catch {
-        // ignore
       }
       form.hidden = true;
       sticky.classList.remove("is-wiggle");
@@ -101,7 +97,6 @@
     });
   }
 
-  // Reading progress on detail page
   const progressBar = document.getElementById("readProgressBar");
   if (progressBar) {
     let ticking = false;
@@ -124,7 +119,6 @@
     update();
   }
 
-  // Flashcard practice
   const modal = document.getElementById("flashModal");
   const dataEl = document.getElementById("flashcardData");
   if (!modal || !dataEl) return;
@@ -279,7 +273,6 @@
   retryBtn.addEventListener("click", () => startDeck(allCards.filter((c) => missed.has(c.key))));
   $("flashRestartBtn").addEventListener("click", () => startDeck(allCards));
 
-  // Drag / swipe the card like a real 単語カード
   let startX = null;
   let dx = 0;
   mover.addEventListener("pointerdown", (ev) => {

@@ -39,11 +39,9 @@
     try {
       store.setItem(key, JSON.stringify([...set]));
     } catch {
-      // Storage unavailable
     }
   }
 
-  // Red-sheet study mode
   const switchBtn = document.getElementById("globalRedSheetBtn");
   const drawer = document.getElementById("redSheetDrawer");
   const progressWrap = document.getElementById("clozeProgress");
@@ -72,7 +70,6 @@
     try {
       sessionStorage.setItem(KEYS.redsheet, active ? "1" : "0");
     } catch {
-      // ignore
     }
     syncClozeProgress();
     if (announce) {
@@ -83,7 +80,6 @@
   try {
     if (sessionStorage.getItem(KEYS.redsheet) === "1") setRedSheet(true, false);
   } catch {
-    // ignore
   }
 
   switchBtn?.addEventListener("click", () => {
@@ -124,7 +120,6 @@
     syncClozeProgress();
   });
 
-  // Bookmarks
   const bookmarks = readSet(localStorage, KEYS.bookmarks);
   const bmFilterBtn = document.getElementById("bookmarkFilterBtn");
   const bmBadge = document.getElementById("bookmarkCountBadge");
@@ -180,7 +175,6 @@
 
   renderBookmarks();
 
-  // Reactions with tactile stamp animation
   const reacted = readSet(localStorage, KEYS.reacted);
 
   function syncReactions() {
@@ -238,7 +232,6 @@
     }
   });
 
-  // Photo enhancement presets (detail page & lightbox)
   function applyFilterPreset(imgEl, btnEl, labelEl, nextMode) {
     if (!imgEl || !btnEl) return;
     imgEl.classList.remove("filter-mode-1", "filter-mode-2");
@@ -257,7 +250,6 @@
     applyFilterPreset(detailImg, detailFilterBtn, detailFilterLabel, next);
   });
 
-  // Lightbox with zoom and presets
   const lightbox = document.getElementById("imageLightbox");
   const lbImg = document.getElementById("lightboxImg");
   const lbCaption = document.getElementById("lightboxCaption");
@@ -313,7 +305,6 @@
     if (ev.target.closest("[data-lightbox-close]")) closeLightbox();
   });
 
-  // Keyboard shortcuts: / for search, R for red sheet, Esc for lightbox
   const searchInput = document.getElementById("boardSearchInput");
   document.addEventListener("keydown", (ev) => {
     if (document.body.classList.contains("flash-open")) return;
@@ -334,7 +325,6 @@
     }
   });
 
-  // Post composer: cloze wrapper and drag-drop upload preview
   document.querySelectorAll("[data-wrap-target]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const textarea = document.getElementById(btn.dataset.wrapTarget);

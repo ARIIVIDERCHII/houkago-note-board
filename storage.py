@@ -60,22 +60,17 @@ ALLOWED_IMAGE_FORMATS: dict[str, tuple[str, str]] = {
 
 _SAFE_BLOB_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
-
 def now_jst_iso() -> str:
     return datetime.now(JST).isoformat(timespec="seconds")
 
-
 def make_note_row_key(offset_seconds: int = 0) -> str:
-    # Reverse epoch ms keeps Table Storage query results newest-first.
     ms = int((time.time() - offset_seconds) * 1000)
     rev = max(0, 9_999_999_999_999 - ms)
     return f"{rev:013d}_{uuid.uuid4().hex[:8]}"
 
-
 def make_comment_row_key(offset_seconds: int = 0) -> str:
     ms = int((time.time() - offset_seconds) * 1000)
     return f"{ms:013d}_{uuid.uuid4().hex[:6]}"
-
 
 def hash_delete_pin(pin: str) -> str:
     cleaned = (pin or "").strip()
@@ -83,12 +78,10 @@ def hash_delete_pin(pin: str) -> str:
         return ""
     return hashlib.sha256(f"houkago-note-pin:{cleaned}".encode("utf-8")).hexdigest()
 
-
 def verify_delete_pin(pin: str, stored_hash: str) -> bool:
     if not stored_hash:
         return False
     return hash_delete_pin(pin) == stored_hash
-
 
 def detect_image_format(data: bytes) -> str | None:
     if len(data) < 12:
@@ -103,7 +96,6 @@ def detect_image_format(data: bytes) -> str | None:
         return "webp"
     return None
 
-
 def validate_image_upload(filename: str, data: bytes) -> tuple[bytes, str, str]:
     if not data:
         raise ValueError("画像ファイルが空です。")
@@ -115,12 +107,10 @@ def validate_image_upload(filename: str, data: bytes) -> tuple[bytes, str, str]:
     ext, mime = ALLOWED_IMAGE_FORMATS[fmt]
     return data, ext, mime
 
-
 def sanitize_blob_name(name: str) -> str:
     if not name or "/" in name or "\\" in name or ".." in name or not _SAFE_BLOB_RE.match(name):
         raise ValueError("不正なファイル名です。")
     return name
-
 
 def parse_connection_string(conn_str: str) -> dict[str, str]:
     parts: dict[str, str] = {}
@@ -129,7 +119,6 @@ def parse_connection_string(conn_str: str) -> dict[str, str]:
             key, val = segment.split("=", 1)
             parts[key.strip().lower()] = val.strip()
     return parts
-
 
 def _sample_seed_notes() -> list[dict[str, Any]]:
     return [
@@ -265,14 +254,12 @@ def _sample_seed_notes() -> list[dict[str, Any]]:
         },
     ]
 
-
 def _format_display_time(iso_str: str) -> str:
     try:
         dt = datetime.fromisoformat(iso_str)
         return dt.astimezone(JST).strftime("%m/%d %H:%M")
     except Exception:
         return iso_str[:16]
-
 
 def _normalize_note(raw: dict[str, Any], image_url: str = "") -> dict[str, Any]:
     subject_key = raw.get("subject", "other")
@@ -315,7 +302,6 @@ def _normalize_note(raw: dict[str, Any], image_url: str = "") -> dict[str, Any]:
         "created_at": created_at,
         "created_display": _format_display_time(created_at),
     }
-
 
 class LocalStorageBackend:
     def __init__(self, data_dir: Path, samples_dir: Path) -> None:
@@ -528,7 +514,6 @@ class LocalStorageBackend:
             if removed.get("image_blob_name"):
                 self.delete_image(removed["image_blob_name"])
             return True
-
 
 class AzureStorageBackend:
     def __init__(
@@ -832,7 +817,6 @@ class AzureStorageBackend:
         if blob_name:
             self.delete_image(blob_name)
         return True
-
 
 def create_storage_backend(base_dir: Path, data_dir: Path | None = None) -> LocalStorageBackend | AzureStorageBackend:
     samples_dir = base_dir / "static" / "samples"

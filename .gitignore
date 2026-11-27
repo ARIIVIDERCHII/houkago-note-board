@@ -1,4 +1,3 @@
-# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -7,12 +6,8 @@ __pycache__/
 .venv/
 venv/
 env/
-
-# Local development data & uploads
 local_data/
 instance/
-
-# Secrets & Azure credentials (NEVER commit to a public repository!)
 .env
 .env.*
 !.env.example
@@ -23,8 +18,6 @@ instance/
 *.pfx
 *.pem
 *.key
-
-# OS / Editor
 .DS_Store
 Thumbs.db
 .vscode/

@@ -40,7 +40,6 @@ load_dotenv(BASE_DIR / ".env")
 
 _CLOZE_PATTERN = re.compile(r"\[\[([^\[\]\n]{1,60})\]\]")
 
-
 def render_cloze_html(text: str) -> Markup:
     escaped = str(escape(text or ""))
 
@@ -57,14 +56,11 @@ def render_cloze_html(text: str) -> Markup:
     html = html.replace("\r\n", "\n").replace("\n", "<br>")
     return Markup(html)
 
-
 def count_cloze_words(note: dict[str, Any]) -> int:
     combined = f"{note.get('summary_points', '')}\n{note.get('body', '')}"
     return len(_CLOZE_PATTERN.findall(combined))
 
-
 def build_flashcards(note: dict[str, Any], limit: int = 30) -> list[dict[str, str]]:
-    # One card per [[blank]]; the rest of the line stays as context.
     def unwrap(s: str) -> str:
         return _CLOZE_PATTERN.sub(lambda m: m.group(1), s)
 
@@ -82,7 +78,6 @@ def build_flashcards(note: dict[str, Any], limit: int = 30) -> list[dict[str, st
             if len(cards) >= limit:
                 return cards
     return cards
-
 
 def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     app = Flask(__name__, template_folder="templates", static_folder="static")
@@ -348,7 +343,6 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         )
 
     return app
-
 
 app = create_app()
 
