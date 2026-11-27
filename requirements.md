@@ -106,5 +106,5 @@
 | 投稿ライブプレビュー | 投稿フォームに入力すると、横のプレビューカードに教科色・タイトル・要点（赤シート付き）・写真がリアルタイムで反映される | 発展5・発展7 |
 | ページ遷移アニメーション | 一覧のノート画像をクリックすると、画像が詳細ページの位置まで滑らかに拡大・移動する（対応ブラウザのみ、非対応でも通常表示） | 発展5 |
 
-サイトのURL：（Azure App Service 公開後に URL を記入）
+サイトのURL：https://hokago-note-board-51080-bwekf8dmczcka7hs.eastasia-01.azurewebsites.net/
 GitHubリポジトリのURL：https://github.com/ARIIVIDERCHII/houkago-note-board
