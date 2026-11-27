@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Local development data & uploads
+local_data/
+instance/
+
+# Secrets & Azure credentials (NEVER commit to a public repository!)
+.env
+.env.*
+!.env.example
+*.PublishSettings
+*.publishsettings
+*publishprofile*
+*PublishProfile*
+*.pfx
+*.pem
+*.key
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

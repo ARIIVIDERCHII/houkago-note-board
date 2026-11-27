@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ note.title }}｜放課後ノート共有ボード{% endblock %}
+
+{% block topbar_extra %}
+<div class="read-progress" style="--accent-progress: {{ note.subject_info.color }};" aria-hidden="true"><span id="readProgressBar"></span></div>
+{% endblock %}
+
+{% block content %}
+{% set cloze_num = note|cloze_count %}
+<div class="subpage-nav">
+  <a href="{{ url_for('index') }}" class="back-link">{{ icon('arrow-left', 16) }}<span>一覧に戻る</span></a>
+  <a href="{{ url_for('index', subject=note.subject) }}" class="text-link">
+    {{ note.subject_info.label }}のノート一覧へ
+  </a>
+</div>
+
+<article class="paper-sheet"
+         data-note-id="{{ note.id }}"
+         style="--accent: {{ note.subject_info.color }}; --accent-soft: {{ note.subject_info.bg }};">
+  <div class="paper-accent-bar"></div>
+
+  <header class="paper-head">
+    <div class="note-tags">
+      <span class="subject-tag"><span class="subject-tag-dot"></span>{{ note.subject_info.label }}</span>
+      <span class="kind-tag kind-{{ note.post_type }}">{{ note.post_type_info.label }}</span>
+      <span class="subtle-tag">{{ note.exam_tag }}</span>
+      <span class="subtle-tag mono">{{ note.study_minutes }}min</span>
+    </div>
+
+    <button type="button"
+            class="btn btn-outline bookmark-toggle"
+            data-bookmark-id="{{ note.id }}"
+            aria-pressed="false">
+      {{ icon('bookmark', 15) }}
+      <span class="bookmark-label">しおりに保存</span>
+    </button>
+  </header>
+
+  <h1 class="paper-title">{{ note.title }}</h1>
+
+  <div class="paper-meta">
+    {% if note.unit %}
+      <span class="meta-unit">{{ note.unit }}</span>
+      <span class="meta-sep" aria-hidden="true">/</span>
+    {% endif %}
+    <span>作成 <strong>{{ note.author }}</strong>（{{ note.grade }}）</span>
+    <span class="meta-sep" aria-hidden="true">/</span>
+    <time class="mono">{{ note.created_display }}</time>
+  </div>
+
+  {% if cloze_num > 0 %}
+    <div class="cloze-panel">
+      <div class="cloze-panel-info">
+        <strong>赤シート暗記モード</strong>
+        <span>重要キーワード <span class="mono">{{ cloze_num }}</span> 箇所</span>
+        <span id="clozeProgress" class="cloze-progress-pill mono" hidden>
+          CHECKED <span id="clozeRevealedCount">0</span>/{{ cloze_num }}
+        </span>
+      </div>
+      <div class="cloze-panel-actions">
+        <button type="button" class="btn btn-ink btn-sm" data-flash-open>{{ icon('cards', 14) }}<span>暗記カードで練習</span></button>
+        <button type="button" class="btn btn-ghost-red btn-sm" data-toggle-redsheet>ON / OFF</button>
+        <button type="button" class="btn btn-outline btn-sm" data-cloze-action="reveal-all">すべて表示</button>
+        <button type="button" class="btn btn-outline btn-sm" data-cloze-action="hide-all">すべて隠す</button>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if note.image_url %}
+    <section class="photo-card" aria-label="ノート・板書画像">
+      <div class="photo-card-bar">
+        <span class="photo-source">
+          {{ icon('image', 15) }}
+          <span>{{ 'Azure Blob Storage' if storage_is_azure else 'ノート・板書写真' }}</span>
+        </span>
+        <div class="photo-card-tools">
+          <button type="button" id="detailFilterBtn" class="lb-btn" data-filter-mode="0">
+            {{ icon('sliders', 14) }}
+            <span id="detailFilterLabel">補正: 標準</span>
+          </button>
+          <button type="button"
+                  class="lb-btn"
+                  data-lightbox-src="{{ note.image_url }}"
+                  data-lightbox-caption="{{ note.image_caption or note.title }}">
+            {{ icon('maximize', 14) }}
+            <span>拡大</span>
+          </button>
+        </div>
+      </div>
+
+      <figure class="photo-figure">
+        <span class="washi washi-left" aria-hidden="true"></span>
+        <span class="washi washi-right" aria-hidden="true"></span>
+        <img id="detailNoteImage"
+             style="view-transition-name: nimg-{{ note.id }};"
+             src="{{ note.image_url }}"
+             alt="{{ note.image_caption or note.title }}"
+             class="photo-img"
+             data-lightbox-src="{{ note.image_url }}"
+             data-lightbox-caption="{{ note.image_caption or note.title }}">
+        {% if note.image_caption %}
+          <figcaption>{{ note.image_caption }}</figcaption>
+        {% endif %}
+      </figure>
+    </section>
+  {% endif %}
+
+  {% if note.summary_list %}
+    <section class="paper-section summary-sheet">
+      <h2 class="section-eyebrow">{{ '知りたいポイント' if note.post_type == 'request' else 'テストに出る要点' }}</h2>
+      <ul class="points-list points-list-lg">
+        {% for point in note.summary_list %}
+          <li>{{ point|cloze }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if note.body %}
+    <section class="paper-section">
+      <h2 class="section-eyebrow">ノート本文・解説</h2>
+      <div class="ruled-paper">{{ note.body|cloze }}</div>
+    </section>
+  {% endif %}
+
+  <section class="reaction-deck" aria-label="リアクション">
+    <p class="reaction-deck-label">役立ったらワンタップでリアクション</p>
+    <div class="reaction-deck-row">
+      {% for r_key, r_info in REACTIONS.items() %}
+        <button type="button"
+                class="stamp-btn stamp-btn-lg"
+                data-react-note="{{ note.id }}"
+                data-react-type="{{ r_key }}">
+          {{ icon(r_info.icon, 16) }}
+          <span>{{ r_info.label }}</span>
+          <span class="react-count mono">{{ note[r_info.field] }}</span>
+        </button>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if note.has_delete_pin %}
+    <details class="danger-drawer">
+      <summary>{{ icon('trash', 14) }}<span>投稿を削除する（パスコード入力）</span></summary>
+      <form method="post" action="{{ url_for('delete_post', note_id=note.id) }}" class="danger-form"
+            onsubmit="return confirm('このノートと画像・コメントを削除しますか？');">
+        <input type="password" name="delete_pin" inputmode="numeric" maxlength="4" required placeholder="4桁パスコード">
+        <button type="submit" class="btn btn-danger btn-sm">削除</button>
+      </form>
+    </details>
+  {% endif %}
+</article>
+
+<section id="comments" class="comments-panel" aria-label="コメント">
+  <div class="comments-head">
+    <h2>補足・お礼コメント</h2>
+    <span class="mono comments-count">{{ comments|length }}</span>
+  </div>
+
+  {% if comments %}
+    <ul class="comment-stream">
+      {% for c in comments %}
+        <li class="comment-card">
+          <div class="comment-card-meta">
+            <strong>{{ c.author }}</strong>
+            <time class="mono">{{ c.created_display }}</time>
+          </div>
+          <p>{{ c.body }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="comments-none">まだコメントはありません。お礼や公式の補足などを残せます。</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('post_comment', note_id=note.id) }}" class="comment-composer">
+    <input type="text" name="author" maxlength="30" placeholder="ニックネーム（任意）" class="comment-name">
+    <input type="text" name="body" maxlength="500" required placeholder="助かったポイントや補足メモを書く..." class="comment-text">
+    <button type="submit" class="btn btn-ink">送信</button>
+  </form>
+</section>
+
+{% if flashcards %}
+<div id="flashModal" class="flash-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="暗記カード">
+  <div class="lightbox-scrim" data-flash-close></div>
+  <div class="flash-frame" tabindex="-1">
+    <div class="flash-head">
+      <span id="flashCounter" class="flash-counter mono">01 / 01</span>
+      <div class="flash-progress"><span id="flashProgressBar"></span></div>
+      <button type="button" class="icon-btn" data-flash-close aria-label="閉じる">{{ icon('x', 16) }}</button>
+    </div>
+
+    <div id="flashPlay">
+      <div class="flash-stage" id="flashStage">
+        <div class="flash-mover" id="flashMover">
+          <div class="flash-card" id="flashCard">
+            <div class="flash-face flash-front">
+              <p class="flash-kicker">QUESTION</p>
+              <p class="flash-text" id="flashFront"></p>
+              <p class="flash-hint">タップ / Space でめくる</p>
+            </div>
+            <div class="flash-face flash-back">
+              <p class="flash-kicker">ANSWER</p>
+              <p class="flash-text" id="flashBack"></p>
+              <p class="flash-hint">覚えていたら右へ、不安なら左へスワイプ</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flash-actions">
+        <button type="button" id="flashAgainBtn" class="btn btn-outline"><kbd>←</kbd><span>もう一回</span></button>
+        <button type="button" id="flashGotBtn" class="btn btn-ink"><span>覚えた</span><kbd>→</kbd></button>
+      </div>
+    </div>
+
+    <div id="flashResult" class="flash-result" hidden>
+      <div id="flashHanko" class="hanko hanko-lg">合格</div>
+      <p id="flashResultText" class="flash-result-text mono"></p>
+      <p id="flashResultSub" class="flash-result-sub"></p>
+      <div class="flash-result-actions">
+        <button type="button" id="flashRetryBtn" class="btn btn-ghost-red">苦手だけもう一度</button>
+        <button type="button" id="flashRestartBtn" class="btn btn-outline">最初から</button>
+        <button type="button" class="btn btn-ink" data-flash-close>閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="application/json" id="flashcardData">{{ flashcards|tojson }}</script>
+{% endif %}
+{% endblock %}

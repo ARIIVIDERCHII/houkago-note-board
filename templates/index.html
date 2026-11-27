@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}放課後ノート共有ボード{% endblock %}
+
+{% block content %}
+<section class="desk-intro">
+  <div class="desk-intro-copy">
+    <p class="desk-kicker">AFTER SCHOOL NOTE ARCHIVE</p>
+    <h1 class="desk-heading">授業の板書も、テスト前の要点も。<br><span class="marker">放課後のノート</span>をここでシェア。</h1>
+    <p class="desk-lead">
+      休んだ日のノート探しから通学中の暗記確認まで。右上の「赤シート」をオンにすると
+      <button type="button" class="cloze-chip demo-chip" data-revealed="false" title="赤シートの体験用キーワード"><span class="cloze-answer">重要語句</span></button>
+      が隠れて、そのまま一問一答になります。
+    </p>
+  </div>
+
+  <div class="desk-meta-panel">
+    <div class="exam-sticky" id="examSticky">
+      <span class="sticky-tape" aria-hidden="true"></span>
+      <p class="sticky-label"><span id="examName">期末テスト</span>まで</p>
+      <div class="sticky-days">
+        <span class="sticky-num mono" id="examDays">--</span>
+        <span class="sticky-unit">日</span>
+      </div>
+      <p class="sticky-status" id="examStatus">コツコツ積み上げよう</p>
+      <button type="button" class="sticky-edit" id="examEditBtn">日付を変更</button>
+      <form class="sticky-form" id="examForm" hidden>
+        <input type="text" id="examNameInput" maxlength="12" placeholder="テスト名" aria-label="テスト名">
+        <input type="date" id="examDateInput" required aria-label="テスト日">
+        <button type="submit">保存</button>
+      </form>
+    </div>
+
+    <div class="desk-meta-stack">
+      <dl class="desk-counters">
+        <div>
+          <dt>共有ノート</dt>
+          <dd class="mono" data-count-to="{{ stats.total_notes }}">{{ "%02d"|format(stats.total_notes) }}</dd>
+        </div>
+        <div>
+          <dt>板書・写真</dt>
+          <dd class="mono" data-count-to="{{ stats.photo_notes }}">{{ "%02d"|format(stats.photo_notes) }}</dd>
+        </div>
+        <div>
+          <dt>リアクション</dt>
+          <dd class="mono" data-count-to="{{ stats.total_helpful }}">{{ "%02d"|format(stats.total_helpful) }}</dd>
+        </div>
+      </dl>
+      <div class="desk-quick-links">
+        <a href="{{ url_for('new_post') }}" class="btn btn-ink">{{ icon('plus', 15) }}<span>ノート・板書を載せる</span></a>
+        <button type="button" class="btn btn-ghost-red" data-toggle-redsheet>{{ icon('eye-off', 15) }}<span>赤シートで復習</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="filter-dock" aria-label="ノート検索と絞り込み">
+  <div class="subject-strip" role="tablist" aria-label="教科">
+    <a href="{{ url_for('index', type=filters.type, exam=filters.exam, minutes=filters.minutes, q=filters.q, sort=filters.sort) }}"
+       class="sub-pill {{ 'is-active' if filters.subject == 'all' else '' }}">
+      <span class="sub-dot" style="--dot: #1C1917;"></span>
+      <span>すべて</span>
+      <span class="sub-count mono">{{ stats.total_notes }}</span>
+    </a>
+    {% for key, info in SUBJECTS.items() %}
+      <a href="{{ url_for('index', subject=key, type=filters.type, exam=filters.exam, minutes=filters.minutes, q=filters.q, sort=filters.sort) }}"
+         class="sub-pill {{ 'is-active' if filters.subject == key else '' }}"
+         style="--dot: {{ info.color }}; --pill-bg: {{ info.bg }};">
+        <span class="sub-dot"></span>
+        <span>{{ info.label }}</span>
+        <span class="sub-count mono">{{ stats.subject_counts[key] }}</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  <form method="get" action="{{ url_for('index') }}" class="filter-toolbar">
+    <input type="hidden" name="subject" value="{{ filters.subject }}">
+
+    <label class="search-field">
+      <span class="search-field-icon">{{ icon('search', 16) }}</span>
+      <input type="search" id="boardSearchInput" name="q" value="{{ filters.q }}"
+             placeholder="単元名・公式・キーワードで探す（例：微分、関係代名詞、酸化）"
+             aria-label="キーワード検索">
+      <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    </label>
+
+    <div class="toolbar-controls">
+      <select name="type" aria-label="投稿タイプ" onchange="this.form.submit()">
+        <option value="all" {{ 'selected' if filters.type == 'all' else '' }}>全タイプ</option>
+        {% for t_key, t_info in POST_TYPES.items() %}
+          <option value="{{ t_key }}" {{ 'selected' if filters.type == t_key else '' }}>{{ t_info.label }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="exam" aria-label="テスト区分" onchange="this.form.submit()">
+        <option value="all" {{ 'selected' if filters.exam == 'all' else '' }}>全テスト区分</option>
+        {% for tag in EXAM_TAGS %}
+          <option value="{{ tag }}" {{ 'selected' if filters.exam == tag else '' }}>{{ tag }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="minutes" aria-label="復習時間" onchange="this.form.submit()">
+        <option value="all" {{ 'selected' if filters.minutes == 'all' else '' }}>所要時間</option>
+        <option value="1" {{ 'selected' if filters.minutes == '1' else '' }}>1分で確認</option>
+        <option value="3" {{ 'selected' if filters.minutes == '3' else '' }}>3分以内</option>
+        <option value="5" {{ 'selected' if filters.minutes == '5' else '' }}>5分以内</option>
+      </select>
+
+      <select name="sort" aria-label="並び替え" onchange="this.form.submit()">
+        <option value="newest" {{ 'selected' if filters.sort == 'newest' else '' }}>新着順</option>
+        <option value="helpful" {{ 'selected' if filters.sort == 'helpful' else '' }}>反応が多い順</option>
+        <option value="exam_hit" {{ 'selected' if filters.sort == 'exam_hit' else '' }}>テスト出た順</option>
+      </select>
+
+      <button type="button" id="bookmarkFilterBtn" class="btn btn-bookmark-tab" aria-pressed="false">
+        {{ icon('bookmark', 14) }}
+        <span>しおり</span>
+        <span id="bookmarkCountBadge" class="count-chip mono">0</span>
+      </button>
+    </div>
+  </form>
+
+  {% if filters.subject != 'all' or filters.type != 'all' or filters.exam != 'all' or filters.minutes != 'all' or filters.q %}
+    <div class="filter-status-row">
+      <span>絞り込み結果 <strong class="mono">{{ notes|length }}</strong> 件</span>
+      <a href="{{ url_for('index') }}" class="text-link">条件をクリア</a>
+    </div>
+  {% endif %}
+</section>
+
+<section aria-label="ノート一覧">
+  {% if notes %}
+    <div id="notesGrid" class="notes-grid">
+      {% for note in notes %}
+        {% set cloze_num = note|cloze_count %}
+        <article class="note-card {{ 'is-request' if note.post_type == 'request' else '' }}"
+                 data-note-id="{{ note.id }}"
+                 style="--accent: {{ note.subject_info.color }}; --accent-soft: {{ note.subject_info.bg }}; --i: {{ loop.index0 }};">
+          <div class="note-card-head">
+            <div class="note-tags">
+              <span class="subject-tag">
+                <span class="subject-tag-dot"></span>{{ note.subject_info.label }}
+              </span>
+              <span class="kind-tag kind-{{ note.post_type }}">{{ note.post_type_info.label }}</span>
+              <span class="subtle-tag">{{ note.exam_tag }}</span>
+              <span class="subtle-tag mono">{{ note.study_minutes }}min</span>
+            </div>
+
+            <button type="button"
+                    class="icon-btn bookmark-toggle"
+                    data-bookmark-id="{{ note.id }}"
+                    aria-label="しおりに保存"
+                    aria-pressed="false"
+                    title="テスト前しおりに保存">
+              {{ icon('bookmark', 16) }}
+            </button>
+          </div>
+
+          {% if note.post_type == 'request' %}
+            <span class="hanko" aria-hidden="true">募集中</span>
+          {% endif %}
+          <h2 class="note-heading">
+            <a href="{{ url_for('post_detail', note_id=note.id) }}">{{ note.title }}</a>
+          </h2>
+
+          <div class="note-subline">
+            {% if note.unit %}
+              <span class="unit-text">{{ note.unit }}</span>
+            {% endif %}
+            {% if cloze_num > 0 %}
+              <span class="cloze-pill">赤シート {{ cloze_num }}語</span>
+            {% endif %}
+          </div>
+
+          {% if note.image_url %}
+            <div class="note-media-wrap">
+            <span class="washi" aria-hidden="true"></span>
+            <div class="note-media">
+              <img src="{{ note.image_url }}"
+                   alt="{{ note.image_caption or note.title }}"
+                   loading="lazy"
+                   style="view-transition-name: nimg-{{ note.id }};"
+                   data-lightbox-src="{{ note.image_url }}"
+                   data-lightbox-caption="{{ note.image_caption or note.title }}">
+              <button type="button"
+                      class="media-expand-btn"
+                      data-lightbox-src="{{ note.image_url }}"
+                      data-lightbox-caption="{{ note.image_caption or note.title }}"
+                      aria-label="画像を拡大">
+                {{ icon('maximize', 14) }}
+                <span>拡大</span>
+              </button>
+            </div>
+            </div>
+          {% endif %}
+
+          {% if note.summary_list %}
+            <div class="note-points">
+              <p class="points-label">{{ '知りたいポイント' if note.post_type == 'request' else 'テストに出る要点' }}</p>
+              <ul class="points-list">
+                {% for point in note.summary_list %}
+                  <li>{{ point|cloze }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% elif note.body %}
+            <p class="note-snippet">{{ note.body[:140]|cloze }}{% if note.body|length > 140 %}…{% endif %}</p>
+          {% endif %}
+
+          <footer class="note-card-foot">
+            <div class="note-byline">
+              <span class="byline-author">{{ note.author }}</span>
+              <span class="byline-grade">{{ note.grade }}</span>
+              <time class="byline-date mono">{{ note.created_display }}</time>
+            </div>
+
+            <div class="note-foot-actions">
+              <div class="reaction-row">
+                {% for r_key, r_info in REACTIONS.items() %}
+                  <button type="button"
+                          class="stamp-btn"
+                          data-react-note="{{ note.id }}"
+                          data-react-type="{{ r_key }}"
+                          title="{{ r_info.label }}">
+                    {{ icon(r_info.icon, 14) }}
+                    <span class="react-count mono">{{ note[r_info.field] }}</span>
+                  </button>
+                {% endfor %}
+              </div>
+
+              <a href="{{ url_for('post_detail', note_id=note.id) }}" class="read-more-link">
+                <span class="comment-inline">{{ icon('message', 14) }}<span class="mono">{{ note.comment_count }}</span></span>
+                <span class="more-arrow">開く {{ icon('arrow-right', 14) }}</span>
+              </a>
+            </div>
+          </footer>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div id="bookmarkEmptyState" class="empty-sheet" hidden>
+      <div class="empty-icon-wrap">{{ icon('bookmark', 24) }}</div>
+      <h3>しおりに保存したノートはまだありません</h3>
+      <p>カード右上のしおりアイコンを押しておくと、テスト直前にまとめて見返せます。</p>
+      <button type="button" class="btn btn-outline" id="clearBookmarkFilterBtn">すべてのノートに戻る</button>
+    </div>
+  {% else %}
+    <div class="empty-sheet">
+      <div class="empty-icon-wrap">{{ icon('search', 24) }}</div>
+      <h3>条件に合うノートが見つかりませんでした</h3>
+      <p>検索条件を変えるか、「ノート求む」でクラスメイトにリクエストしてみましょう。</p>
+      <div class="empty-actions">
+        <a href="{{ url_for('index') }}" class="btn btn-outline">条件をクリア</a>
+        <a href="{{ url_for('new_post') }}" class="btn btn-ink">{{ icon('plus', 15) }}<span>ノートを投稿・リクエスト</span></a>
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

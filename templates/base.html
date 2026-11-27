@@ -1,0 +1,136 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}放課後ノート共有ボード{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="redsheet-edge-tint" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="3" width="16" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M8 3v18" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M11.5 8.5h5M11.5 12h5M11.5 15.5h3.5" stroke="#D62839" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">放課後ノート共有ボード</span>
+          <span class="brand-tag">HOUKAGO NOTE</span>
+        </span>
+      </a>
+
+      <nav class="topbar-nav" aria-label="メイン操作">
+        <span class="conn-indicator {{ 'is-azure' if storage_is_azure else 'is-local' }}"
+              title="{{ storage_error or storage_status_label }}">
+          <span class="conn-dot"></span>
+          <span class="conn-label">{{ storage_status_label }}</span>
+        </span>
+
+        <button type="button" id="globalRedSheetBtn" class="redsheet-switch" aria-pressed="false" title="ショートカット: R">
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-label">赤シート</span>
+        </button>
+
+        <a href="{{ url_for('new_post') }}" class="btn btn-ink">
+          {{ icon('plus', 15) }}
+          <span>投稿する</span>
+        </a>
+      </nav>
+    </div>
+
+    <div id="redSheetDrawer" class="redsheet-drawer" aria-hidden="true">
+      <div class="redsheet-drawer-inner">
+        <div class="container redsheet-bar">
+          <div class="redsheet-bar-copy">
+            <span class="redsheet-pill">赤シート ON</span>
+            <span>赤いマスクをタップすると答えをめくれます</span>
+          </div>
+          <div class="redsheet-bar-actions">
+            <button type="button" class="bar-btn" data-cloze-action="reveal-all">
+              {{ icon('eye', 14) }}<span>すべて表示</span>
+            </button>
+            <button type="button" class="bar-btn" data-cloze-action="hide-all">
+              {{ icon('eye-off', 14) }}<span>すべて隠す</span>
+            </button>
+            <button type="button" class="bar-btn bar-btn-ghost" data-cloze-action="turn-off">
+              {{ icon('x', 14) }}<span>終了</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% block topbar_extra %}{% endblock %}
+  </header>
+
+  <main class="container page-main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-list" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="flash-item flash-{{ category }}">
+              <span>{{ message }}</span>
+              <button type="button" class="flash-close" aria-label="閉じる" onclick="this.parentElement.remove()">
+                {{ icon('x', 14) }}
+              </button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <span class="footer-left">放課後ノート共有ボード — 高校生のためのノート・板書アーカイブ</span>
+      <span class="footer-right">
+        <span class="mono-dim">Flask / Azure App Service / Table &amp; Blob</span>
+        <span class="footer-dot" aria-hidden="true">·</span>
+        <a href="{{ url_for('health') }}" target="_blank" rel="noopener">status</a>
+      </span>
+    </div>
+  </footer>
+
+  <div id="imageLightbox" class="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="ノート画像拡大表示">
+    <div class="lightbox-scrim" data-lightbox-close></div>
+    <div class="lightbox-frame">
+      <div class="lightbox-head">
+        <span id="lightboxCaption" class="lightbox-caption"></span>
+        <div class="lightbox-tools">
+          <button type="button" id="lightboxFilterBtn" class="lb-btn" data-filter-mode="0">
+            {{ icon('sliders', 14) }}
+            <span id="lightboxFilterLabel">補正: 標準</span>
+          </button>
+          <button type="button" id="lightboxZoomBtn" class="lb-btn" aria-pressed="false">
+            {{ icon('zoom-in', 14) }}
+            <span id="lightboxZoomLabel">100%</span>
+          </button>
+          <button type="button" class="lb-btn lb-btn-close" data-lightbox-close aria-label="閉じる">
+            {{ icon('x', 15) }}
+          </button>
+        </div>
+      </div>
+      <div class="lightbox-stage" id="lightboxStage">
+        <img id="lightboxImg" src="" alt="拡大ノート画像">
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" aria-hidden="true" role="status" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/study.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

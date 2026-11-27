@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}ノートを投稿する｜放課後ノート共有ボード{% endblock %}
+
+{% block content %}
+<div class="subpage-nav composer-nav">
+  <a href="{{ url_for('index') }}" class="back-link">{{ icon('arrow-left', 16) }}<span>一覧に戻る</span></a>
+</div>
+
+<div class="composer-layout">
+<section class="composer-sheet">
+  <header class="composer-head">
+    <p class="desk-kicker">NEW ENTRY</p>
+    <h1>ノート・板書を共有する</h1>
+    <p>要点を3行ほど書いておくとテスト前に見返しやすくなります。<code>[[語句]]</code> で囲んだ箇所は赤シート暗記と暗記カードに対応します。</p>
+  </header>
+
+  <form method="post" action="{{ url_for('new_post') }}" enctype="multipart/form-data" class="composer-form" id="postForm">
+    <fieldset class="form-block">
+      <legend>01. 種別と教科</legend>
+
+      <div class="type-grid">
+        {% set selected_type = form_data.get('post_type', 'note') %}
+        {% for t_key, t_info in POST_TYPES.items() %}
+          <label class="type-option">
+            <input type="radio" name="post_type" value="{{ t_key }}" {{ 'checked' if selected_type == t_key else '' }}>
+            <span class="type-option-box">
+              <strong>{{ t_info.label }}</strong>
+              <small>{{ t_info.desc }}</small>
+            </span>
+          </label>
+        {% endfor %}
+      </div>
+
+      <div class="field-grid-3">
+        <div class="field">
+          <label for="subject">教科 <span class="req">必須</span></label>
+          <select id="subject" name="subject" required>
+            {% set sel_sub = form_data.get('subject', 'math') %}
+            {% for key, info in SUBJECTS.items() %}
+              <option value="{{ key }}" data-color="{{ info.color }}" data-bg="{{ info.bg }}" {{ 'selected' if sel_sub == key else '' }}>{{ info.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="exam_tag">テスト区分</label>
+          <select id="exam_tag" name="exam_tag">
+            {% set sel_exam = form_data.get('exam_tag', '期末テスト') %}
+            {% for tag in EXAM_TAGS %}
+              <option value="{{ tag }}" {{ 'selected' if sel_exam == tag else '' }}>{{ tag }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="study_minutes">復習の目安</label>
+          <select id="study_minutes" name="study_minutes">
+            {% set sel_min = form_data.get('study_minutes', '3')|string %}
+            {% for mins in STUDY_MINUTES_OPTIONS %}
+              <option value="{{ mins }}" {{ 'selected' if sel_min == mins|string else '' }}>約 {{ mins }} 分</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="field-grid-3">
+        <div class="field">
+          <label for="unit">単元・範囲</label>
+          <input type="text" id="unit" name="unit" maxlength="60"
+                 value="{{ form_data.get('unit', '') }}"
+                 placeholder="例：微分法、関係代名詞、酸化還元">
+        </div>
+
+        <div class="field">
+          <label for="author">ニックネーム</label>
+          <input type="text" id="author" name="author" maxlength="30"
+                 value="{{ form_data.get('author', '') }}"
+                 placeholder="空欄なら匿名">
+        </div>
+
+        <div class="field">
+          <label for="grade">学年</label>
+          <select id="grade" name="grade">
+            {% set sel_grade = form_data.get('grade', '高2') %}
+            {% for g in GRADES %}
+              <option value="{{ g }}" {{ 'selected' if sel_grade == g else '' }}>{{ g }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-block">
+      <legend>02. ノート内容と赤シート穴埋め</legend>
+
+      <div class="field">
+        <label for="title">タイトル <span class="req">必須</span></label>
+        <input type="text" id="title" name="title" required maxlength="100"
+               value="{{ form_data.get('title', '') }}"
+               placeholder="例：数学II 微分・積分の超頻出公式まとめ">
+      </div>
+
+      <div class="field">
+        <div class="field-label-row">
+          <label for="summary_points">テストに出る要点（1行1ポイント・3行まで推奨）</label>
+          <button type="button" class="cloze-insert-btn" data-wrap-target="summary_points">
+            {{ icon('brackets', 13) }}<span>選択文字を赤シート化</span>
+          </button>
+        </div>
+        <textarea id="summary_points" name="summary_points" rows="4" maxlength="600"
+                  placeholder="電子を失うのが [[酸化]]、受け取るのが [[還元]]&#10;単体の酸化数は必ず [[0]]">{{ form_data.get('summary_points', '') }}</textarea>
+        <p class="field-note">テキストを選んで上のボタンを押すと <code>[[...]]</code> で囲めます。</p>
+      </div>
+
+      <div class="field">
+        <div class="field-label-row">
+          <label for="body">本文・メモ <span class="req">必須</span></label>
+          <button type="button" class="cloze-insert-btn" data-wrap-target="body">
+            {{ icon('brackets', 13) }}<span>選択文字を赤シート化</span>
+          </button>
+        </div>
+        <textarea id="body" name="body" rows="6" maxlength="3000"
+                  placeholder="覚え方のコツ、テストで引っかけやすい注意点などを自由に記入してください。">{{ form_data.get('body', '') }}</textarea>
+      </div>
+    </fieldset>
+
+    <fieldset class="form-block">
+      <legend>03. ノート・板書写真（任意）</legend>
+
+      <div class="dropzone" id="uploadDropzone">
+        <input type="file" id="imageInput" name="image" accept="image/png,image/jpeg,image/gif,image/webp" class="dropzone-input">
+        <div class="dropzone-idle" id="uploadPrompt">
+          <span class="dropzone-icon">{{ icon('upload', 22) }}</span>
+          <p><strong>ファイルを選択</strong> またはここにドロップ</p>
+          <small>PNG / JPG / GIF / WebP（最大 5MB）— Azure Blob Storage に保存されます</small>
+        </div>
+        <div class="dropzone-preview" id="uploadPreview" hidden>
+          <img id="previewImg" src="" alt="選択中の画像プレビュー">
+          <div class="dropzone-preview-bar">
+            <span id="previewName" class="mono"></span>
+            <button type="button" id="clearImageBtn" class="bar-btn bar-btn-danger">
+              {{ icon('x', 13) }}<span>取り消す</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="image_caption">写真の補足メモ（任意）</label>
+        <input type="text" id="image_caption" name="image_caption" maxlength="120"
+               value="{{ form_data.get('image_caption', '') }}"
+               placeholder="例：5限の黒板の右側を撮影したものです">
+      </div>
+    </fieldset>
+
+    <fieldset class="form-block form-block-muted">
+      <legend>04. 削除用パスコード（任意）</legend>
+      <div class="field field-narrow">
+        <label for="delete_pin">半角数字4桁</label>
+        <input type="password" id="delete_pin" name="delete_pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"
+               placeholder="設定すると後から削除できます">
+        <p class="field-note">ハッシュ化して保存します。空欄のまま投稿することもできます。</p>
+      </div>
+    </fieldset>
+
+    <div class="composer-actions">
+      <a href="{{ url_for('index') }}" class="btn btn-outline">キャンセル</a>
+      <button type="submit" class="btn btn-ink btn-lg">ボードに公開する</button>
+    </div>
+  </form>
+</section>
+
+<aside class="composer-preview" aria-label="投稿プレビュー">
+  <div class="preview-head">
+    <p class="desk-kicker">LIVE PREVIEW</p>
+    <span class="preview-live"><span class="preview-live-dot"></span>入力に合わせて更新</span>
+  </div>
+
+  <article class="note-card preview-card" id="previewCard">
+    <div class="note-card-head">
+      <div class="note-tags">
+        <span class="subject-tag"><span class="subject-tag-dot"></span><span id="pvSubjectLabel">数学</span></span>
+        <span class="kind-tag kind-note" id="pvKind">まとめノート</span>
+        <span class="subtle-tag" id="pvExam">期末テスト</span>
+        <span class="subtle-tag mono" id="pvMinutes">3min</span>
+      </div>
+    </div>
+
+    <span class="hanko" id="pvHanko" aria-hidden="true" hidden>募集中</span>
+    <h2 class="note-heading"><span id="pvTitle" class="is-placeholder">タイトルがここに表示されます</span></h2>
+
+    <div class="note-subline">
+      <span class="unit-text" id="pvUnit" hidden></span>
+      <span class="cloze-pill" id="pvCloze" hidden>赤シート 0語</span>
+    </div>
+
+    <div class="note-media-wrap" id="pvMedia" hidden>
+      <span class="washi" aria-hidden="true"></span>
+      <div class="note-media"><img id="pvImg" alt="プレビュー画像"></div>
+    </div>
+
+    <div class="note-points">
+      <p class="points-label" id="pvPointsLabel">テストに出る要点</p>
+      <ul class="points-list" id="pvPoints">
+        <li class="is-placeholder">要点を書くとここに並びます</li>
+      </ul>
+    </div>
+
+    <footer class="note-card-foot">
+      <div class="note-byline">
+        <span class="byline-author" id="pvAuthor">匿名</span>
+        <span class="byline-grade" id="pvGrade">高2</span>
+        <time class="byline-date mono">NOW</time>
+      </div>
+    </footer>
+  </article>
+
+  <p class="field-note preview-tip"><kbd class="search-kbd-inline">R</kbd> で赤シートを切り替えると、穴埋めの見え方も確認できます。</p>
+</aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/composer.js') }}" defer></script>
+{% endblock %}
